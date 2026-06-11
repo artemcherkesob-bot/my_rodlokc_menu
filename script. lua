@@ -1,0 +1,192 @@
+-- [[ СЕКРЕТНОЕ АДМИН-МЕНЮ ДЛЯ DELTA (ДЛЯ ТВОЕГО ПЛЕЙСА) ]] --
+
+-- Если меню уже запущено, удаляем старую копию, чтобы интерфейсы не накладывались
+if game.CoreGui:FindFirstChild("MyPlace_Admin_Hub") then
+    game.CoreGui.MyPlace_Admin_Hub:Destroy()
+end
+
+-- ========================================================
+-- СОЗДАНИЕ ИНТЕРФЕЙСА (ОКНО И КНОПКИ)
+-- ========================================================
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "MyPlace_Admin_Hub"
+ScreenGui.Parent = game.CoreGui
+ScreenGui.ResetOnSpawn = false
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 250, 0, 220)
+MainFrame.Position = UDim2.new(0.5, -125, 0.4, -110)
+MainFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true -- Меню можно двигать пальцем по экрану
+MainFrame.Parent = ScreenGui
+
+local Corner = Instance.new("UICorner")
+Corner.CornerRadius = UDim.new(0, 10)
+Corner.Parent = MainFrame
+
+-- Заголовок панели
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+Title.Text = "MY PLACE ADMIN HUD 🛠️"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 14
+Title.Font = Enum.Font.SourceSansBold
+Title.Parent = MainFrame
+
+local TitleCorner = Instance.new("UICorner")
+TitleCorner.CornerRadius = UDim.new(0, 10)
+TitleCorner.Parent = Title
+
+-- Кнопка закрытия меню (Крестик)
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 30, 0, 30)
+CloseBtn.Position = UDim2.new(1, -35, 0, 5)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(200, 60, 60)
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.TextSize = 14
+CloseBtn.Font = Enum.Font.SourceSansBold
+CloseBtn.Parent = MainFrame
+
+local CloseCorner = Instance.new("UICorner")
+CloseCorner.CornerRadius = UDim.new(0, 6)
+CloseCorner.Parent = CloseBtn
+
+CloseBtn.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()
+end)
+
+-- Авто-выравнивание кнопок в меню
+local ListLayout = Instance.new("UIListLayout")
+ListLayout.Parent = MainFrame
+ListLayout.Padding = UDim.new(0, 8)
+ListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+ListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+local Spacer = Instance.new("Frame")
+Spacer.Size = UDim2.new(1, 0, 0, 45)
+Spacer.BackgroundTransparency = 1
+Spacer.LayoutOrder = 0
+Spacer.Parent = MainFrame
+
+-- Шаблон для создания кнопок-тумблеров
+local function createToggle(text, layoutOrder, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 220, 0, 35)
+    btn.BackgroundColor3 = Color3.fromRGB(55, 55, 55)
+    btn.Text = text .. " [ВЫКЛ]"
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.TextSize = 14
+    btn.Font = Enum.Font.SourceSansBold
+    btn.LayoutOrder = layoutOrder
+    btn.Parent = MainFrame
+    
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 6)
+    btnCorner.Parent = btn
+    
+    local enabled = false
+    btn.MouseButton1Click:Connect(function()
+        enabled = not enabled
+        if enabled then
+            btn.BackgroundColor3 = Color3.fromRGB(46, 139, 87) -- Зеленеет при ВКЛ
+            btn.Text = text .. " [ВКЛ]"
+        else
+            btn.BackgroundColor3 = Color3.fromRGB(55, 55, 55) -- Сереет при ВЫКЛ
+            btn.Text = text .. " [ВЫКЛ]"
+        end
+        callback(enabled)
+    end)
+    return btn
+end
+
+-- ========================================================
+-- НАСТРОЙКА ПЕРЕМЕННЫХ И ЛОГИКИ ТВОИХ КОДОВ
+-- ========================================================
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+local espActive = false
+local xrayActive = false
+local jumpActive = false
+
+local originalTransparencies = {} -- Память для восстановления стен после X-Ray
+
+-- 1. Создаем кнопку ESP
+createToggle("Роль ESP", 1, function(state)
+    espActive = state
+    if not espActive then
+        -- Чистим за собой подсветку, когда выключаем тумблер
+        for _, p in pairs(Players:GetPlayers()) do
+            if p.Character and p.Character:FindFirstChild("MM2_ESP") then
+                p.Character.MM2_ESP:Destroy()
+            end
+        end
+    end
+end)
+
+-- Твой цикл обновления ESP
+RunService.Heartbeat:Connect(function()
+    if not espActive then return end
+    for _, p in game.Players:GetPlayers() do
+        if p ~= game.Players.LocalPlayer and p.Character then
+            local h = p.Character:FindFirstChild("MM2_ESP") or Instance.new("Highlight", p.Character)
+            h.Name = "MM2_ESP"
+            h.FillTransparency = 0.5
+            
+            if p.Backpack:FindFirstChild("Knife") or p.Character:FindFirstChild("Knife") then
+                h.FillColor = Color3.fromRGB(255, 0, 0)
+                h.OutlineColor = Color3.fromRGB(255, 0, 0)
+            elseif p.Backpack:FindFirstChild("Gun") or p.Character:FindFirstChild("Gun") then
+                h.FillColor = Color3.fromRGB(0, 100, 255)
+                h.OutlineColor = Color3.fromRGB(0, 100, 255)
+            else
+                h.FillColor = Color3.fromRGB(150, 150, 150)
+                h.OutlineColor = Color3.fromRGB(150, 150, 150)
+            end
+        end
+    end
+end)
+
+-- 2. Создаем кнопку X-RAY
+createToggle("Прозрачность карт (X-Ray)", 2, function(state)
+    xrayActive = state
+    if xrayActive then
+        -- Твой код включения X-Ray + сохранение исходного вида блоков
+        for _, v in workspace:GetDescendants() do 
+            if v:IsA("BasePart") and not v:IsDescendantOf(LocalPlayer.Character) then 
+                if not originalTransparencies[v] then
+                    originalTransparencies[v] = v.Transparency
+                end
+                v.Transparency = 0.5 
+            end 
+        end
+    else
+        -- ВОЗВРАЩАЕМ СТЕНЫ В ИСХОДНЫЙ ВИД ПРИ ВЫКЛЮЧЕНИИ
+        for part, originalValue in pairs(originalTransparencies) do
+            if part and part:IsA("BasePart") then
+                part.Transparency = originalValue
+            end
+        end
+        table.clear(originalTransparencies)
+    end
+end)
+
+-- 3. Создаем кнопку Бесконечного Прыжка
+createToggle("Бесконечный прыжок", 3, function(state)
+    jumpActive = state
+end)
+
+-- Твой код отслеживания прыжков
+UserInputService.JumpRequest:Connect(function() 
+    if not jumpActive then return end
+    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+        LocalPlayer.Character.Humanoid:ChangeState("Jumping") 
+    end
+end)
